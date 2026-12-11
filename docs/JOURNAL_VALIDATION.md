@@ -203,3 +203,28 @@ Le dépôt contient déjà les modules Python, `app.py`, les tests et les guides
 - **Échecs intermédiaires et corrections :** un premier ciblage a compté à tort les marqueurs Markdown de gras comme une expression visible (`5 passed, 3 failed`); l'assertion a été restreinte à la forme brute `x**2`, puis le ciblage a passé (`8 passed`). Un premier passage complet a ensuite eu un échec sur une attente obsolète du défaut interne (`x**2`); celle-ci a été actualisée à `x^2` et le test isolé a passé.
 - **Couverture exhaustive ajoutée :** tests unitaires pour chaque exposant Unicode de `⁰` à `⁹` et pour sa conversion vers une notation texte lisible (`x²` -> `x^2`). `source .venv/bin/activate && python -m pytest -q tests/unit/test_fonctions.py tests/unit/test_presentation.py` -> **89 passed**.
 - **Vérifications finales :** `source .venv/bin/activate && python -m pytest -q tests/unit/test_graphiques.py` -> **8 passed**; après l'ajout des tests Unicode, `source .venv/bin/activate && python -m pytest -q` -> **188 passed, 0 failed en 74.45 s** sous Python 3.14.4. Le PNG des figures est généré durant les tests. Aucun contrôle navigateur/visuel de l'interface Streamlit n'a été exécuté dans ce lot.
+
+### En-tête, titre des paramètres et indicateur de chargement — validation du 11 décembre 2026
+
+- **Écarts corrigés par rapport au cahier des charges :** §7.4 en-tête (le sous-titre n'apparaissait que dans l'onglet du navigateur et la phrase d'objectif était absente), §7.4 titre « Paramètres du calcul » absent de la vue 1, §7.6 aucun état de chargement pendant le calcul.
+- **Modifications :** `app.py` affiche sous « IntegraNum » le sous-titre et une phrase d'objectif (constantes `SOUS_TITRE_APPLICATION` et `PHRASE_OBJECTIF_APPLICATION`, le titre de l'onglet navigateur réutilise la première), ajoute `st.subheader("Paramètres du calcul")` en tête de la vue 1 et entoure l'appel au moteur de `st.spinner("Calcul en cours…")`. Aucun code moteur, aucune formule ni règle de validation n'a été modifié.
+- **Tests ajoutés :** `test_en_tete_et_titre_parametres_conformes_au_cahier_des_charges` et `test_indicateur_de_chargement_pendant_le_calcul` dans `tests/integration/test_app_streamlit.py`. Contrôle de mutation : en retirant temporairement le spinner, le second test échoue (`1 failed`), puis le code a été restauré.
+- **Tests ciblés :** `.venv/bin/python -m pytest -q tests/integration/test_app_streamlit.py` -> **32 passed, 0 failed en 55.42 s**.
+- **Suite complète :** `.venv/bin/python -m pytest -q` -> **190 passed, 0 failed en 52.84 s** sous Python 3.13.5; `.venv/bin/python -m compileall -q app.py src tests` -> succès.
+- **Limites :** aucun contrôle visuel navigateur (bureau/390 px) n'a été effectué dans ce lot; le spinner n'est visible que pendant un calcul suffisamment long. Python 3.11 reste non testé.
+
+### Taille des graphiques — validation du 11 décembre 2026
+
+- **Demande :** graphiques jugés trop grands sur un écran d'ordinateur (ils occupaient toute la largeur de la page en mise en page `wide`).
+- **Modification :** `app.py` remplace `width="stretch"` par la constante `LARGEUR_GRAPHIQUE_PX = 720` pour les trois affichages `st.image` (courbe, approximation, figures exportables). Sous Streamlit 1.68.0, une largeur entière est réduite à celle du conteneur si l'écran est plus étroit : l'affichage téléphone n'est pas dégradé. Les figures Matplotlib (taille, résolution, export PNG) ne sont pas modifiées.
+- **Test ajouté :** `test_graphiques_affiches_avec_largeur_limitee`. Contrôle de mutation : avec `LARGEUR_GRAPHIQUE_PX = "stretch"`, le test échoue (`1 failed`), puis la valeur 720 a été restaurée.
+- **Suite complète :** `.venv/bin/python -m pytest -q` -> **191 passed, 0 failed en 70.94 s** sous Python 3.13.5.
+- **Limite :** le rendu à 720 px n'a été vérifié visuellement que par l'utilisateur dans son navigateur; aucune mesure automatisée navigateur.
+
+### Centrage des graphiques — validation du 11 décembre 2026
+
+- **Demande :** après la limitation à 720 px, les graphiques restaient alignés à gauche de la page.
+- **Modification :** nouvelle fonction `_afficher_image_centree` dans `app.py`, utilisée par les trois affichages de graphiques (courbe, approximation, figures exportables). Elle place l'image dans `st.container(horizontal_alignment="center")` (Streamlit 1.68.0) avec la largeur `LARGEUR_GRAPHIQUE_PX`, en conservant la clé de rendu propre au calcul.
+- **Test :** `test_graphiques_affiches_avec_largeur_limitee` vérifie en plus qu'il y a autant de conteneurs centrés que d'images. Contrôle de mutation : sans `horizontal_alignment="center"`, le test échoue (`1 failed`), puis le centrage a été restauré.
+- **Suite complète :** `.venv/bin/python -m pytest -q` -> **191 passed, 0 failed en 71.90 s** sous Python 3.13.5.
+- **Limite :** rendu visuel à confirmer par l'utilisateur dans le navigateur; les légendes texte et boutons de téléchargement restent alignés à gauche.

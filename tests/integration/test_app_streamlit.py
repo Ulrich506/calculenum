@@ -457,3 +457,74 @@ def test_calcul_interface_ne_cree_pas_d_historique_sqlite(
     assert all("Historique local" not in element.value for element in at.markdown)
     assert all(button.label != "Charger ce calcul" for button in at.button)
     assert not (tmp_path / "integranum_historique.db").exists()
+
+
+def test_en_tete_et_titre_parametres_conformes_au_cahier_des_charges() -> None:
+    """§7.4 : nom, sous-titre, phrase d'objectif et titre « Paramètres du calcul »."""
+    at = AppTest.from_file(APP_PATH, default_timeout=20)
+    at.run()
+    assert not at.exception
+    assert at.title[0].value == "IntegraNum"
+    assert any(
+        "Calcul et visualisation d'intégrales définies" in item.value for item in at.markdown
+    )
+    assert any("valeur de référence" in item.value for item in at.caption)
+    assert any(h.value == "Paramètres du calcul" for h in at.subheader)
+
+
+def test_indicateur_de_chargement_pendant_le_calcul(tmp_path: Path, monkeypatch) -> None:
+    """§7.6 : un indicateur de chargement entoure le calcul lancé par « Calculer »."""
+    import contextlib
+
+    import streamlit
+
+    messages: list[str] = []
+    spinner_original = streamlit.spinner
+
+    @contextlib.contextmanager
+    def spinner_espion(texte: str = "", *args, **kwargs):
+        messages.append(texte)
+        with spinner_original(texte, *args, **kwargs):
+            yield
+
+    monkeypatch.setattr(streamlit, "spinner", spinner_espion)
+    monkeypatch.chdir(tmp_path)
+    at = AppTest.from_file(APP_PATH, default_timeout=20)
+    at.run()
+    assert messages == []
+    next(b for b in at.button if b.label == "Calculer").click().run()
+
+    assert not at.exception
+    assert messages == ["Calcul en cours…"]
+    assert any("Calcul terminé" in s.value for s in at.success)
+
+
+def test_graphiques_affiches_avec_largeur_limitee(tmp_path: Path, monkeypatch) -> None:
+    """Les graphiques sont centrés et limités à 720 px au lieu de toute la largeur."""
+    import streamlit
+
+    largeurs: list[object] = []
+    image_originale = streamlit.image
+    alignements: list[str] = []
+    container_original = streamlit.container
+
+    def container_espion(*args, **kwargs):
+        alignements.append(kwargs.get("horizontal_alignment", "left"))
+        return container_original(*args, **kwargs)
+
+    def image_espion(*args, **kwargs):
+        largeurs.append(kwargs.get("width"))
+        return image_originale(*args, **kwargs)
+
+    monkeypatch.setattr(streamlit, "image", image_espion)
+    monkeypatch.setattr(streamlit, "container", container_espion)
+    monkeypatch.chdir(tmp_path)
+    at = AppTest.from_file(APP_PATH, default_timeout=30)
+    at.run()
+    at.checkbox[0].check()
+    next(b for b in at.button if b.label == "Calculer").click().run()
+
+    assert not at.exception
+    assert len(largeurs) >= 2
+    assert all(largeur == 720 for largeur in largeurs)
+    assert alignements.count("center") == len(largeurs)

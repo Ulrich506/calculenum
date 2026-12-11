@@ -58,6 +58,14 @@ ONGLETS_APPLICATION = (
     "1. Équation et paramètres",
     "2. Calcul et résultat",
 )
+SOUS_TITRE_APPLICATION = "Calcul et visualisation d'intégrales définies"
+PHRASE_OBJECTIF_APPLICATION = (
+    "Approchez une intégrale définie par une méthode numérique, suivez chaque étape "
+    "du calcul et comparez le résultat à une valeur de référence."
+)
+MESSAGE_CHARGEMENT = "Calcul en cours…"
+# Largeur maximale des graphiques; Streamlit la réduit si l'écran est plus étroit.
+LARGEUR_GRAPHIQUE_PX = 720
 EXPLICATIONS_METHODES: dict[str, tuple[str, str]] = {
     "rectangles_gauche": (
         "Rectangles à gauche",
@@ -81,7 +89,7 @@ EXPLICATIONS_METHODES: dict[str, tuple[str, str]] = {
     ),
 }
 st.set_page_config(
-    page_title="IntegraNum — Calcul et visualisation d'intégrales définies",
+    page_title=f"IntegraNum — {SOUS_TITRE_APPLICATION}",
     page_icon="∫",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -257,14 +265,15 @@ def _methodes_depuis_session() -> list[str]:
 def _calculer_depuis_session() -> None:
     """Lance les valeurs actuellement saisies et sélectionne la vue adaptée."""
     methode_principale = str(st.session_state.get("methode_input", "simpson"))
-    _executer_calcul(
-        expression=str(st.session_state.get("expr_input", "")),
-        a=float(st.session_state.get("a_input", 0.0)),
-        b=float(st.session_state.get("b_input", 1.0)),
-        n=int(st.session_state.get("n_input", 10)),
-        methodes=_methodes_depuis_session(),
-        methode_principale=methode_principale,
-    )
+    with st.spinner(MESSAGE_CHARGEMENT):
+        _executer_calcul(
+            expression=str(st.session_state.get("expr_input", "")),
+            a=float(st.session_state.get("a_input", 0.0)),
+            b=float(st.session_state.get("b_input", 1.0)),
+            n=int(st.session_state.get("n_input", 10)),
+            methodes=_methodes_depuis_session(),
+            methode_principale=methode_principale,
+        )
     if st.session_state.get("derniere_erreur"):
         st.session_state["message_succes"] = None
         st.session_state["onglet_actif"] = ONGLETS_APPLICATION[0]
@@ -280,6 +289,7 @@ def _aller_a_equation() -> None:
 
 def _afficher_formulaire_calcul() -> bool:
     """Affiche la saisie, son aperçu mathématique en direct et lance le calcul."""
+    st.subheader("Paramètres du calcul")
     st.selectbox(
         "Exemples rapides",
         options=["— Choisir un exemple —", *(exemple.nom for exemple in EXEMPLES_FONCTIONS)],
@@ -392,6 +402,13 @@ def _afficher_tableau_comparatif(donnees: dict[str, Any], *, exporter: bool = Tr
         )
 
 
+def _afficher_image_centree(png_bytes: bytes, texte_alternatif: str, cle: str | None = None) -> None:
+    """Affiche un graphique centré, à largeur limitée (réduite sur petit écran)."""
+    # Une clé propre au calcul force Streamlit à remplacer les images après recalcul.
+    with st.container(key=cle, horizontal_alignment="center"):
+        st.image(png_bytes, width=LARGEUR_GRAPHIQUE_PX, alt=texte_alternatif)
+
+
 def _afficher_figure_avec_export(
     fig: plt.Figure,
     nom_fichier: str,
@@ -402,8 +419,7 @@ def _afficher_figure_avec_export(
     try:
         png_bytes = figure_vers_png_bytes(fig)
         # Un conteneur propre au calcul force Streamlit à remplacer les images après recalcul.
-        with st.container(key=cle_rendu):
-            st.image(png_bytes, width="stretch", alt=f"Graphique {nom_fichier}")
+        _afficher_image_centree(png_bytes, f"Graphique {nom_fichier}", cle=cle_rendu)
         st.download_button(
             label="Télécharger le graphique (PNG)",
             data=png_bytes,
@@ -446,10 +462,9 @@ def _afficher_graphique_approximation(donnees: dict[str, Any], *, exporter: bool
             )
         else:
             try:
-                st.image(
+                _afficher_image_centree(
                     figure_vers_png_bytes(figure),
-                    width="stretch",
-                    alt=f"Approximation graphique — {METHODES_DISPONIBLES[choix_methode]}",
+                    f"Approximation graphique — {METHODES_DISPONIBLES[choix_methode]}",
                 )
             finally:
                 plt.close(figure)
@@ -468,10 +483,9 @@ def _afficher_courbe_fonction(donnees: dict[str, Any]) -> None:
             expression=donnees["expression"],
         )
         try:
-            st.image(
+            _afficher_image_centree(
                 figure_vers_png_bytes(figure),
-                width="stretch",
-                alt="Courbe de f(x) et aire algébrique sur l'intervalle d'intégration",
+                "Courbe de f(x) et aire algébrique sur l'intervalle d'intégration",
             )
         finally:
             plt.close(figure)
@@ -780,6 +794,8 @@ def main() -> None:
     _injecter_styles()
     _initialiser_etat_session()
     st.title("IntegraNum")
+    st.markdown(f"**{SOUS_TITRE_APPLICATION}**")
+    st.caption(PHRASE_OBJECTIF_APPLICATION)
     onglet = st.radio(
         "Navigation principale",
         options=ONGLETS_APPLICATION,
