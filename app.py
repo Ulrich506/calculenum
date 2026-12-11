@@ -402,6 +402,13 @@ def _afficher_tableau_comparatif(donnees: dict[str, Any], *, exporter: bool = Tr
         )
 
 
+def _afficher_image_centree(png_bytes: bytes, texte_alternatif: str, cle: str | None = None) -> None:
+    """Affiche un graphique centré, à largeur limitée (réduite sur petit écran)."""
+    # Une clé propre au calcul force Streamlit à remplacer les images après recalcul.
+    with st.container(key=cle, horizontal_alignment="center"):
+        st.image(png_bytes, width=LARGEUR_GRAPHIQUE_PX, alt=texte_alternatif)
+
+
 def _afficher_figure_avec_export(
     fig: plt.Figure,
     nom_fichier: str,
@@ -412,8 +419,7 @@ def _afficher_figure_avec_export(
     try:
         png_bytes = figure_vers_png_bytes(fig)
         # Un conteneur propre au calcul force Streamlit à remplacer les images après recalcul.
-        with st.container(key=cle_rendu):
-            st.image(png_bytes, width=LARGEUR_GRAPHIQUE_PX, alt=f"Graphique {nom_fichier}")
+        _afficher_image_centree(png_bytes, f"Graphique {nom_fichier}", cle=cle_rendu)
         st.download_button(
             label="Télécharger le graphique (PNG)",
             data=png_bytes,
@@ -456,10 +462,9 @@ def _afficher_graphique_approximation(donnees: dict[str, Any], *, exporter: bool
             )
         else:
             try:
-                st.image(
+                _afficher_image_centree(
                     figure_vers_png_bytes(figure),
-                    width=LARGEUR_GRAPHIQUE_PX,
-                    alt=f"Approximation graphique — {METHODES_DISPONIBLES[choix_methode]}",
+                    f"Approximation graphique — {METHODES_DISPONIBLES[choix_methode]}",
                 )
             finally:
                 plt.close(figure)
@@ -478,10 +483,9 @@ def _afficher_courbe_fonction(donnees: dict[str, Any]) -> None:
             expression=donnees["expression"],
         )
         try:
-            st.image(
+            _afficher_image_centree(
                 figure_vers_png_bytes(figure),
-                width=LARGEUR_GRAPHIQUE_PX,
-                alt="Courbe de f(x) et aire algébrique sur l'intervalle d'intégration",
+                "Courbe de f(x) et aire algébrique sur l'intervalle d'intégration",
             )
         finally:
             plt.close(figure)

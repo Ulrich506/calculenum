@@ -220,3 +220,11 @@ Le dépôt contient déjà les modules Python, `app.py`, les tests et les guides
 - **Test ajouté :** `test_graphiques_affiches_avec_largeur_limitee`. Contrôle de mutation : avec `LARGEUR_GRAPHIQUE_PX = "stretch"`, le test échoue (`1 failed`), puis la valeur 720 a été restaurée.
 - **Suite complète :** `.venv/bin/python -m pytest -q` -> **191 passed, 0 failed en 70.94 s** sous Python 3.13.5.
 - **Limite :** le rendu à 720 px n'a été vérifié visuellement que par l'utilisateur dans son navigateur; aucune mesure automatisée navigateur.
+
+### Centrage des graphiques — validation du 11 décembre 2026
+
+- **Demande :** après la limitation à 720 px, les graphiques restaient alignés à gauche de la page.
+- **Modification :** nouvelle fonction `_afficher_image_centree` dans `app.py`, utilisée par les trois affichages de graphiques (courbe, approximation, figures exportables). Elle place l'image dans `st.container(horizontal_alignment="center")` (Streamlit 1.68.0) avec la largeur `LARGEUR_GRAPHIQUE_PX`, en conservant la clé de rendu propre au calcul.
+- **Test :** `test_graphiques_affiches_avec_largeur_limitee` vérifie en plus qu'il y a autant de conteneurs centrés que d'images. Contrôle de mutation : sans `horizontal_alignment="center"`, le test échoue (`1 failed`), puis le centrage a été restauré.
+- **Suite complète :** `.venv/bin/python -m pytest -q` -> **191 passed, 0 failed en 71.90 s** sous Python 3.13.5.
+- **Limite :** rendu visuel à confirmer par l'utilisateur dans le navigateur; les légendes texte et boutons de téléchargement restent alignés à gauche.
