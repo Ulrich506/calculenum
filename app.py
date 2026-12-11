@@ -58,6 +58,12 @@ ONGLETS_APPLICATION = (
     "1. Équation et paramètres",
     "2. Calcul et résultat",
 )
+SOUS_TITRE_APPLICATION = "Calcul et visualisation d'intégrales définies"
+PHRASE_OBJECTIF_APPLICATION = (
+    "Approchez une intégrale définie par une méthode numérique, suivez chaque étape "
+    "du calcul et comparez le résultat à une valeur de référence."
+)
+MESSAGE_CHARGEMENT = "Calcul en cours…"
 EXPLICATIONS_METHODES: dict[str, tuple[str, str]] = {
     "rectangles_gauche": (
         "Rectangles à gauche",
@@ -81,7 +87,7 @@ EXPLICATIONS_METHODES: dict[str, tuple[str, str]] = {
     ),
 }
 st.set_page_config(
-    page_title="IntegraNum — Calcul et visualisation d'intégrales définies",
+    page_title=f"IntegraNum — {SOUS_TITRE_APPLICATION}",
     page_icon="∫",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -257,14 +263,15 @@ def _methodes_depuis_session() -> list[str]:
 def _calculer_depuis_session() -> None:
     """Lance les valeurs actuellement saisies et sélectionne la vue adaptée."""
     methode_principale = str(st.session_state.get("methode_input", "simpson"))
-    _executer_calcul(
-        expression=str(st.session_state.get("expr_input", "")),
-        a=float(st.session_state.get("a_input", 0.0)),
-        b=float(st.session_state.get("b_input", 1.0)),
-        n=int(st.session_state.get("n_input", 10)),
-        methodes=_methodes_depuis_session(),
-        methode_principale=methode_principale,
-    )
+    with st.spinner(MESSAGE_CHARGEMENT):
+        _executer_calcul(
+            expression=str(st.session_state.get("expr_input", "")),
+            a=float(st.session_state.get("a_input", 0.0)),
+            b=float(st.session_state.get("b_input", 1.0)),
+            n=int(st.session_state.get("n_input", 10)),
+            methodes=_methodes_depuis_session(),
+            methode_principale=methode_principale,
+        )
     if st.session_state.get("derniere_erreur"):
         st.session_state["message_succes"] = None
         st.session_state["onglet_actif"] = ONGLETS_APPLICATION[0]
@@ -280,6 +287,7 @@ def _aller_a_equation() -> None:
 
 def _afficher_formulaire_calcul() -> bool:
     """Affiche la saisie, son aperçu mathématique en direct et lance le calcul."""
+    st.subheader("Paramètres du calcul")
     st.selectbox(
         "Exemples rapides",
         options=["— Choisir un exemple —", *(exemple.nom for exemple in EXEMPLES_FONCTIONS)],
@@ -780,6 +788,8 @@ def main() -> None:
     _injecter_styles()
     _initialiser_etat_session()
     st.title("IntegraNum")
+    st.markdown(f"**{SOUS_TITRE_APPLICATION}**")
+    st.caption(PHRASE_OBJECTIF_APPLICATION)
     onglet = st.radio(
         "Navigation principale",
         options=ONGLETS_APPLICATION,

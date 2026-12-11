@@ -142,3 +142,11 @@ Ce document recense les cas de test unitaires, de sécurité, de validation, d'i
 | GFX-05 | Légendes/titres et repli mathtext | `x**2`; courbe et cinq figures de méthodes; moteur mathtext volontairement refusé dans le test de repli | LaTeX mathtext avec exposants; notation texte lisible sans `**` si échec; export PNG sans crash | `source .venv/bin/activate && python -m pytest -q tests/unit/test_graphiques.py` | 8 tests réussis; les figures des cinq méthodes rendent leurs légendes mathtext en PNG et le repli texte est vérifié. | PASS |
 | EXP-03 | Expression dans l'export CSV | Fonction interne `x**2` | Fonction exportée en notation lisible `x^2` | `source .venv/bin/activate && python -m pytest -q tests/unit/test_exports.py` | BOM UTF-8 et ligne `Fonction;x^2` vérifiés; `x**2` absent du CSV. | PASS |
 | REG-07 | Suite complète après changements d'affichage | Dépôt complet, Python 3.14.4 | Aucun échec | `source .venv/bin/activate && python -m pytest -q` | **188 passed, 0 failed en 74.45 s**. | PASS |
+
+## 14. Conformité de l'interface au cahier des charges (§7.4, §7.6) — 11 décembre 2026
+
+| ID | Fonctionnalité | Données d'entrée | Résultat attendu | Commande | Résultat observé | Statut |
+|---|---|---|---|---|---|---|
+| UI-19 | En-tête et titre de la vue 1 | Chargement initial | Titre « IntegraNum », sous-titre « Calcul et visualisation d'intégrales définies », phrase d'objectif et sous-titre « Paramètres du calcul » visibles | `.venv/bin/python -m pytest -q tests/integration/test_app_streamlit.py` | Les quatre éléments sont présents dans le rendu AppTest. | PASS |
+| UI-20 | Indicateur de chargement | Clic sur « Calculer » avec l'exemple initial | `st.spinner("Calcul en cours…")` entoure le calcul, et seulement lors du calcul | `.venv/bin/python -m pytest -q tests/integration/test_app_streamlit.py` | Spinner appelé une fois avec « Calcul en cours… », aucun appel au chargement initial. Le test échoue si le spinner est retiré (contrôle effectué). | PASS |
+| REG-08 | Suite complète après ajout en-tête/chargement | Dépôt complet, Python 3.13.5 | Aucun échec | `.venv/bin/python -m pytest -q` | **190 passed, 0 failed en 52.84 s**. | PASS |
