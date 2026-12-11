@@ -497,3 +497,26 @@ def test_indicateur_de_chargement_pendant_le_calcul(tmp_path: Path, monkeypatch)
     assert not at.exception
     assert messages == ["Calcul en cours…"]
     assert any("Calcul terminé" in s.value for s in at.success)
+
+
+def test_graphiques_affiches_avec_largeur_limitee(tmp_path: Path, monkeypatch) -> None:
+    """Les graphiques ne s'étirent plus sur toute la largeur de la page (720 px maximum)."""
+    import streamlit
+
+    largeurs: list[object] = []
+    image_originale = streamlit.image
+
+    def image_espion(*args, **kwargs):
+        largeurs.append(kwargs.get("width"))
+        return image_originale(*args, **kwargs)
+
+    monkeypatch.setattr(streamlit, "image", image_espion)
+    monkeypatch.chdir(tmp_path)
+    at = AppTest.from_file(APP_PATH, default_timeout=30)
+    at.run()
+    at.checkbox[0].check()
+    next(b for b in at.button if b.label == "Calculer").click().run()
+
+    assert not at.exception
+    assert len(largeurs) >= 2
+    assert all(largeur == 720 for largeur in largeurs)

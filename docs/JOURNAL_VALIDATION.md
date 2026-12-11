@@ -212,3 +212,11 @@ Le dépôt contient déjà les modules Python, `app.py`, les tests et les guides
 - **Tests ciblés :** `.venv/bin/python -m pytest -q tests/integration/test_app_streamlit.py` -> **32 passed, 0 failed en 55.42 s**.
 - **Suite complète :** `.venv/bin/python -m pytest -q` -> **190 passed, 0 failed en 52.84 s** sous Python 3.13.5; `.venv/bin/python -m compileall -q app.py src tests` -> succès.
 - **Limites :** aucun contrôle visuel navigateur (bureau/390 px) n'a été effectué dans ce lot; le spinner n'est visible que pendant un calcul suffisamment long. Python 3.11 reste non testé.
+
+### Taille des graphiques — validation du 11 décembre 2026
+
+- **Demande :** graphiques jugés trop grands sur un écran d'ordinateur (ils occupaient toute la largeur de la page en mise en page `wide`).
+- **Modification :** `app.py` remplace `width="stretch"` par la constante `LARGEUR_GRAPHIQUE_PX = 720` pour les trois affichages `st.image` (courbe, approximation, figures exportables). Sous Streamlit 1.68.0, une largeur entière est réduite à celle du conteneur si l'écran est plus étroit : l'affichage téléphone n'est pas dégradé. Les figures Matplotlib (taille, résolution, export PNG) ne sont pas modifiées.
+- **Test ajouté :** `test_graphiques_affiches_avec_largeur_limitee`. Contrôle de mutation : avec `LARGEUR_GRAPHIQUE_PX = "stretch"`, le test échoue (`1 failed`), puis la valeur 720 a été restaurée.
+- **Suite complète :** `.venv/bin/python -m pytest -q` -> **191 passed, 0 failed en 70.94 s** sous Python 3.13.5.
+- **Limite :** le rendu à 720 px n'a été vérifié visuellement que par l'utilisateur dans son navigateur; aucune mesure automatisée navigateur.

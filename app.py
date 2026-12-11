@@ -64,6 +64,8 @@ PHRASE_OBJECTIF_APPLICATION = (
     "du calcul et comparez le résultat à une valeur de référence."
 )
 MESSAGE_CHARGEMENT = "Calcul en cours…"
+# Largeur maximale des graphiques; Streamlit la réduit si l'écran est plus étroit.
+LARGEUR_GRAPHIQUE_PX = 720
 EXPLICATIONS_METHODES: dict[str, tuple[str, str]] = {
     "rectangles_gauche": (
         "Rectangles à gauche",
@@ -411,7 +413,7 @@ def _afficher_figure_avec_export(
         png_bytes = figure_vers_png_bytes(fig)
         # Un conteneur propre au calcul force Streamlit à remplacer les images après recalcul.
         with st.container(key=cle_rendu):
-            st.image(png_bytes, width="stretch", alt=f"Graphique {nom_fichier}")
+            st.image(png_bytes, width=LARGEUR_GRAPHIQUE_PX, alt=f"Graphique {nom_fichier}")
         st.download_button(
             label="Télécharger le graphique (PNG)",
             data=png_bytes,
@@ -456,7 +458,7 @@ def _afficher_graphique_approximation(donnees: dict[str, Any], *, exporter: bool
             try:
                 st.image(
                     figure_vers_png_bytes(figure),
-                    width="stretch",
+                    width=LARGEUR_GRAPHIQUE_PX,
                     alt=f"Approximation graphique — {METHODES_DISPONIBLES[choix_methode]}",
                 )
             finally:
@@ -478,7 +480,7 @@ def _afficher_courbe_fonction(donnees: dict[str, Any]) -> None:
         try:
             st.image(
                 figure_vers_png_bytes(figure),
-                width="stretch",
+                width=LARGEUR_GRAPHIQUE_PX,
                 alt="Courbe de f(x) et aire algébrique sur l'intervalle d'intégration",
             )
         finally:
